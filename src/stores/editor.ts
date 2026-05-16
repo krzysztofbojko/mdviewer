@@ -1,9 +1,25 @@
 import { defineStore } from "pinia";
 import { ref, computed, watch } from "vue";
+import { basename } from "../shared/utils";
 
 export type LayoutMode = "split" | "preview" | "focus";
 export type Theme = "light" | "dark" | "system";
 export type EditorFont = "system" | "inter" | "jetbrains" | "georgia";
+
+export const layoutClassMap: Record<LayoutMode, string> = {
+  split: "layout-split",
+  preview: "layout-preview",
+  focus: "layout-focus",
+};
+
+export const fontClassMap: Record<EditorFont, string> = {
+  system: "font-system",
+  inter: "font-inter",
+  jetbrains: "font-jetbrains",
+  georgia: "font-georgia",
+};
+
+export const themeCycleOrder: Theme[] = ["system", "light", "dark"];
 
 function detectSystemTheme(): "light" | "dark" {
   return window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -14,7 +30,6 @@ function detectSystemTheme(): "light" | "dark" {
 export const useEditorStore = defineStore("editor", () => {
   const content = ref("");
   const filePath = ref<string | null>(null);
-  const fileName = ref("Untitled");
   const isDirty = ref(false);
   const layoutMode = ref<LayoutMode>("split");
   const theme = ref<Theme>(
@@ -24,6 +39,8 @@ export const useEditorStore = defineStore("editor", () => {
     (localStorage.getItem("mdviewer-font") as EditorFont) || "system",
   );
 
+  const fileName = computed(() => filePath.value ? basename(filePath.value) : "Untitled");
+
   const resolvedTheme = computed(() => {
     if (theme.value === "system") return detectSystemTheme();
     return theme.value;
@@ -32,6 +49,11 @@ export const useEditorStore = defineStore("editor", () => {
   const title = computed(() => {
     const dirty = isDirty.value ? "*" : "";
     return `${dirty}${fileName.value} - MD Viewer`;
+  });
+
+  const displayFileName = computed(() => {
+    const dirty = isDirty.value ? "*" : "";
+    return `${dirty}${fileName.value}`;
   });
 
   watch(resolvedTheme, (t) => {
@@ -47,13 +69,13 @@ export const useEditorStore = defineStore("editor", () => {
   });
 
   function setContent(newContent: string) {
+    if (content.value === newContent) return;
     content.value = newContent;
     isDirty.value = true;
   }
 
-  function loadFile(path: string, name: string, text: string) {
+  function loadFile(path: string, text: string) {
     filePath.value = path;
-    fileName.value = name;
     content.value = text;
     isDirty.value = false;
   }
@@ -65,7 +87,6 @@ export const useEditorStore = defineStore("editor", () => {
   function newFile() {
     content.value = "";
     filePath.value = null;
-    fileName.value = "Untitled";
     isDirty.value = false;
   }
 
@@ -98,7 +119,6 @@ export const useEditorStore = defineStore("editor", () => {
       content.value.substring(end);
     isDirty.value = true;
 
-    // Restore cursor position
     requestAnimationFrame(() => {
       textarea.focus();
       if (selected.length > 0) {
@@ -122,6 +142,7 @@ export const useEditorStore = defineStore("editor", () => {
     editorFont,
     resolvedTheme,
     title,
+    displayFileName,
     setContent,
     loadFile,
     markSaved,

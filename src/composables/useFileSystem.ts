@@ -1,6 +1,9 @@
 import { useEditorStore } from "../stores/editor";
-import { open, save, confirm, message } from "@tauri-apps/plugin-dialog";
+import { open, save, confirm } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { showError } from "../shared/utils";
+
+const MARKDOWN_FILTER = { name: "Markdown", extensions: ["md", "markdown", "txt"] };
 
 export function useFileSystem() {
   const store = useEditorStore();
@@ -9,17 +12,12 @@ export function useFileSystem() {
     try {
       const selected = await open({
         multiple: false,
-        filters: [
-          { name: "Markdown", extensions: ["md", "markdown", "txt"] },
-        ],
+        filters: [MARKDOWN_FILTER],
       });
       if (!selected) return;
-
-      const content = await readTextFile(selected);
-      const name = selected.split(/[/\\]/).pop() || "Untitled";
-      store.loadFile(selected, name, content);
+      store.loadFile(selected, await readTextFile(selected));
     } catch (e) {
-      await message(`Failed to open file: ${e}`, { title: "Error", kind: "error" });
+      await showError("open file", e);
     }
   }
 
@@ -32,7 +30,7 @@ export function useFileSystem() {
         await saveFileAs();
       }
     } catch (e) {
-      await message(`Failed to save file: ${e}`, { title: "Error", kind: "error" });
+      await showError("save file", e);
     }
   }
 
@@ -40,37 +38,31 @@ export function useFileSystem() {
     try {
       const selected = await save({
         defaultPath: store.fileName,
-        filters: [
-          { name: "Markdown", extensions: ["md", "markdown", "txt"] },
-        ],
+        filters: [MARKDOWN_FILTER],
       });
       if (!selected) return;
 
       await writeTextFile(selected, store.content);
-      const name = selected.split(/[/\\]/).pop() || "Untitled";
-      store.filePath = selected;
-      store.fileName = name;
+      store.loadFile(selected, store.content);
       store.markSaved();
     } catch (e) {
-      await message(`Failed to save file: ${e}`, { title: "Error", kind: "error" });
+      await showError("save file", e);
     }
   }
 
   async function newFile() {
     if (store.isDirty) {
-      const confirmed = await confirm(
-        "You have unsaved changes. Create a new file?",
-        { title: "Unsaved Changes", kind: "warning" },
-      );
-      if (!confirmed) return;
+      if (!await confirmUnsaved()) return;
     }
     store.newFile();
-    updateWindowTitle();
   }
 
-  function updateWindowTitle() {
-    document.title = store.title;
-  }
+  return { openFile, saveFile, saveFileAs, newFile };
+}
 
-  return { openFile, saveFile, saveFileAs, newFile, updateWindowTitle };
+export async function confirmUnsaved(): Promise<boolean> {
+  return await confirm(
+    "You have unsaved changes. Open this file?",
+    { title: "Unsaved Changes", kind: "warning" },
+  );
 }

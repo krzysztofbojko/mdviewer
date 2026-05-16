@@ -6,7 +6,7 @@
     <div class="preview-pane" ref="previewPane" @scroll="onScroll">
       <div
         class="preview-content"
-        :class="'font-' + store.editorFont"
+        :class="fontClassMap[store.editorFont]"
         ref="previewContent"
         v-html="renderedHtml"
       ></div>
@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, nextTick } from "vue";
-import { useEditorStore } from "../stores/editor";
+import { useEditorStore, fontClassMap } from "../stores/editor";
 import { useMarkdown } from "../composables/useMarkdown";
 
 const store = useEditorStore();
@@ -29,18 +29,29 @@ const emit = defineEmits<{ scroll: [headingIndex: number] }>();
 
 const renderedHtml = computed(() => render(store.content));
 
-function getDomHeadingElements(): HTMLElement[] {
-  if (!previewContent.value) return [];
-  const tags = previewContent.value.querySelectorAll("h1, h2, h3, h4, h5, h6");
-  return Array.from(tags) as HTMLElement[];
-}
-
-// Re-highlight code blocks after render
 watch(renderedHtml, async () => {
   await nextTick();
   if (previewContent.value) {
     highlight(previewContent.value);
   }
+});
+
+let cachedHeadings: HTMLElement[] = [];
+let cachedHeadingsValid = false;
+
+function getDomHeadingElements(): HTMLElement[] {
+  if (!previewContent.value) return [];
+  if (!cachedHeadingsValid) {
+    cachedHeadings = Array.from(
+      previewContent.value.querySelectorAll("h1, h2, h3, h4, h5, h6"),
+    ) as HTMLElement[];
+    cachedHeadingsValid = true;
+  }
+  return cachedHeadings;
+}
+
+watch(renderedHtml, () => {
+  cachedHeadingsValid = false;
 });
 
 function onScroll() {
@@ -57,14 +68,14 @@ function onScroll() {
   emit("scroll", idx);
 }
 
-defineExpose({
-  syncScroll(headingIndex: number) {
-    const pane = previewPane.value;
-    if (!pane || headingIndex < 0) return;
-    const headingEls = getDomHeadingElements();
-    if (headingIndex < headingEls.length) {
-      headingEls[headingIndex].scrollIntoView({ block: "start" });
-    }
-  },
-});
+function scrollToHeading(headingIndex: number) {
+  const pane = previewPane.value;
+  if (!pane || headingIndex < 0) return;
+  const headingEls = getDomHeadingElements();
+  if (headingIndex < headingEls.length) {
+    headingEls[headingIndex].scrollIntoView({ block: "start" });
+  }
+}
+
+defineExpose({ syncScroll: scrollToHeading });
 </script>

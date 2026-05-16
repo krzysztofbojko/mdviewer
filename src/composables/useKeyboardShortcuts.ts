@@ -1,62 +1,56 @@
-import { onMounted, onUnmounted } from "vue";
+import { type Ref, onMounted, onUnmounted } from "vue";
 import { useEditorStore } from "../stores/editor";
 import { useFileSystem } from "./useFileSystem";
 
-
-export function useKeyboardShortcuts() {
+export function useKeyboardShortcuts(sidebarOpen: Ref<boolean>) {
   const store = useEditorStore();
   const { openFile, saveFile, newFile } = useFileSystem();
 
   function handleKeydown(e: KeyboardEvent) {
     const mod = e.metaKey || e.ctrlKey;
+    if (!mod) return;
 
-    // Save
-    if (mod && e.key === "s") {
+    if (e.key === "s") {
       e.preventDefault();
       saveFile();
       return;
     }
-
-    // Open
-    if (mod && e.key === "o") {
+    if (e.key === "o") {
       e.preventDefault();
       openFile();
       return;
     }
-
-    // New
-    if (mod && e.key === "n") {
+    if (e.key === "n") {
       e.preventDefault();
       newFile();
       return;
     }
-
-    // Bold
-    if (mod && e.key === "b") {
+    if (e.key === "b") {
       e.preventDefault();
       store.insertFormatting("**", "**");
       return;
     }
-
-    // Italic
-    if (mod && e.key === "i") {
+    if (e.key === "i") {
       e.preventDefault();
       store.insertFormatting("*", "*");
       return;
     }
-
-    // Layout mode shortcuts
-    if (mod && e.key === "1") {
+    if (e.key === "\\") {
+      e.preventDefault();
+      sidebarOpen.value = !sidebarOpen.value;
+      return;
+    }
+    if (e.key === "1") {
       e.preventDefault();
       store.setLayoutMode("split");
       return;
     }
-    if (mod && e.key === "2") {
+    if (e.key === "2") {
       e.preventDefault();
       store.setLayoutMode("preview");
       return;
     }
-    if (mod && e.key === "3") {
+    if (e.key === "3") {
       e.preventDefault();
       store.setLayoutMode("focus");
       return;

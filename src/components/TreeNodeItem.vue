@@ -34,10 +34,11 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useEditorStore } from "../stores/editor";
-import { useFileTree, type TreeNode } from "../composables/useFileTree";
 import { readTextFile } from "@tauri-apps/plugin-fs";
-import { message } from "@tauri-apps/plugin-dialog";
+import { useEditorStore } from "../stores/editor";
+import { type TreeNode, useFileTree } from "../composables/useFileTree";
+import { confirmUnsaved } from "../composables/useFileSystem";
+import { showError } from "../shared/utils";
 
 const props = defineProps<{ node: TreeNode; depth: number }>();
 
@@ -52,22 +53,14 @@ async function onClick() {
     return;
   }
 
-  // If unsaved changes, confirm before switching
   if (store.isDirty && store.filePath !== props.node.path) {
-    const { confirm } = await import("@tauri-apps/plugin-dialog");
-    const ok = await confirm(
-      "You have unsaved changes. Open this file?",
-      { title: "Unsaved Changes", kind: "warning" },
-    );
-    if (!ok) return;
+    if (!await confirmUnsaved()) return;
   }
 
   try {
-    const content = await readTextFile(props.node.path);
-    const name = props.node.path.split("/").pop() || "Untitled";
-    store.loadFile(props.node.path, name, content);
+    store.loadFile(props.node.path, await readTextFile(props.node.path));
   } catch (e) {
-    await message(`Failed to open file: ${e}`, { title: "Error", kind: "error" });
+    await showError("open file", e);
   }
 }
 </script>

@@ -406,6 +406,10 @@ body {
   font-family: "Georgia", "Times New Roman", serif;
 }
 
+.editor-textarea.font-jetbrains {
+  font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
+}
+
 /* Preview */
 .preview-pane {
   background: var(--bg-secondary);
@@ -428,6 +432,10 @@ body {
 
 .preview-content.font-georgia {
   font-family: "Georgia", "Times New Roman", serif;
+}
+
+.preview-content.font-jetbrains {
+  font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
 }
 
 .preview-header {

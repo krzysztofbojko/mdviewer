@@ -4,7 +4,7 @@
       <button
         class="toolbar-btn"
         :class="{ active: sidebarOpen }"
-        title="Toggle Sidebar (Cmd+\\)"
+        title="Toggle Sidebar (Cmd+\)"
         @click="emit('toggleSidebar')"
       >
         <svg viewBox="0 0 16 16" fill="currentColor">
@@ -16,7 +16,6 @@
 
     <span class="toolbar-divider"></span>
 
-    <!-- File operations -->
     <div class="toolbar-group">
       <button class="toolbar-btn" title="New (Cmd+N)" @click="fs.newFile()">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -37,7 +36,6 @@
 
     <span class="toolbar-divider"></span>
 
-    <!-- Formatting -->
     <div class="toolbar-group">
       <button class="toolbar-btn" title="Bold (Cmd+B)" @click="store.insertFormatting('**', '**')">
         <span style="font-weight:700">B</span>
@@ -65,7 +63,6 @@
 
     <span class="toolbar-divider"></span>
 
-    <!-- Layout modes -->
     <div class="toolbar-group">
       <button
         class="toolbar-btn"
@@ -105,7 +102,6 @@
 
     <span class="toolbar-divider"></span>
 
-    <!-- Theme -->
     <div class="toolbar-group">
       <button
         class="toolbar-btn"
@@ -122,12 +118,11 @@
       </button>
     </div>
 
-    <!-- Font selector -->
     <div class="toolbar-group">
       <select
         class="toolbar-select"
         :value="store.editorFont"
-        @change="store.setEditorFont(($event.target as HTMLSelectElement).value as any)"
+        @change="onFontChange"
       >
         <option value="system">System</option>
         <option value="inter">Inter</option>
@@ -136,13 +131,12 @@
       </select>
     </div>
 
-    <!-- Filename -->
-    <span class="toolbar-filename">{{ store.title.replace(' - MD Viewer', '') }}</span>
+    <span class="toolbar-filename">{{ store.displayFileName }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
-import { useEditorStore } from "../stores/editor";
+import { useEditorStore, themeCycleOrder, type EditorFont } from "../stores/editor";
 import { useFileSystem } from "../composables/useFileSystem";
 
 defineProps<{ sidebarOpen: boolean }>();
@@ -152,8 +146,19 @@ const store = useEditorStore();
 const fs = useFileSystem();
 
 function cycleTheme() {
-  const order: Array<"light" | "dark" | "system"> = ["system", "light", "dark"];
-  const idx = order.indexOf(store.theme);
-  store.setTheme(order[(idx + 1) % order.length]);
+  const idx = themeCycleOrder.indexOf(store.theme);
+  store.setTheme(themeCycleOrder[(idx + 1) % themeCycleOrder.length]);
+}
+
+function onFontChange(e: Event) {
+  const value = (e.target as HTMLSelectElement).value;
+  if (isEditorFont(value)) {
+    store.setEditorFont(value);
+  }
+}
+
+const editorFontValues: EditorFont[] = ["system", "inter", "jetbrains", "georgia"];
+function isEditorFont(v: string): v is EditorFont {
+  return editorFontValues.includes(v as EditorFont);
 }
 </script>
